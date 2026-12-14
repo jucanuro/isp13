@@ -44,6 +44,11 @@ urlpatterns = [
         name="detalle_tesis",
     ),
     path(
+        "repositorio/tesis/<uuid:tesis_uuid>/descargar/",
+        views.descargar_tesis,
+        name="descargar_tesis",
+    ),
+    path(
         "repositorios/",
         views.repositorio_publico,
         name="repositorio_publico",

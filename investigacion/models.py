@@ -1,6 +1,7 @@
 import hashlib
 import uuid as uuid_lib
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
@@ -401,6 +402,7 @@ class Tesis(models.Model):
             pdf_extension_validator,
             validate_pdf_file,
         ],
+        blank=True,
         verbose_name="Documento PDF de la tesis",
     )
 
@@ -435,6 +437,32 @@ class Tesis(models.Model):
         null=True,
         blank=True,
         verbose_name="Autorización de publicación",
+    )
+
+    # Excepción de emergencia: solo personal administrativo (is_staff)
+    # puede registrar, validar y publicar sin la documentación digital.
+    exonerar_documentos = models.BooleanField(
+        default=False,
+        verbose_name="Exonerado de documentación digital",
+        help_text=(
+            "Autorizado por un administrador por motivos de "
+            "emergencia: permite validar y publicar sin los PDF."
+        ),
+    )
+
+    exoneracion_autorizada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="tesis_exoneradas",
+        editable=False,
+    )
+
+    fecha_exoneracion = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
     )
 
     acepta_publicacion = models.BooleanField(
@@ -568,6 +596,13 @@ class Tesis(models.Model):
             f"{self.ocde_codigo.strip()}"
         )
 
+    @property
+    def nombre_archivo_pdf(self):
+        if not self.archivo_pdf:
+            return ""
+
+        return self.archivo_pdf.name.rsplit("/", 1)[-1]
+
     def calcular_metadatos_archivo(self):
         if not self.archivo_pdf:
             return 0, ""
@@ -616,6 +651,14 @@ class Tesis(models.Model):
             errors["fecha_embargo_fin"] = (
                 "La fecha de fin del embargo no puede ser anterior "
                 "a la fecha de publicación."
+            )
+
+        if (
+            not self.archivo_pdf
+            and not self.exonerar_documentos
+        ):
+            errors["archivo_pdf"] = (
+                "Debe adjuntar el documento PDF de la tesis."
             )
 
         if (

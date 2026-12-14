@@ -15,537 +15,385 @@
 >
 
 <style>
-    .repo-sans {
-        font-family: "Plus Jakarta Sans", sans-serif;
+    .repo-sans { font-family: "Plus Jakarta Sans", sans-serif; }
+    .repo-serif { font-family: "Playfair Display", serif; }
+
+    .campo-titulo {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin-bottom: 0.35rem;
     }
 
-    .repo-serif {
-        font-family: "Cinzel", serif;
-    }
+    .campo-valor { font-size: 0.875rem; color: #334155; line-height: 1.65; }
+    .campo + .campo { margin-top: 1.6rem; }
 
-    .repo-italic {
-        font-family: "Playfair Display", serif;
-    }
+    .enlace-repo { color: #1e40af; font-weight: 600; }
+    .enlace-repo:hover { color: #b91c1c; text-decoration: underline; }
 
-    .metadata-row {
-        display: grid;
-        grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
-        gap: 1.5rem;
-        padding: 1rem 0;
-    }
+    .word-break { overflow-wrap: anywhere; word-break: break-word; }
 
-    .document-panel {
-        background:
-            linear-gradient(
-                145deg,
-                rgba(15, 23, 42, 0.98),
-                rgba(30, 58, 138, 0.94)
-            );
+    .miniatura {
+        width: 100%;
+        max-width: 220px;
+        aspect-ratio: 210 / 297;
+        background: #fff;
+        border: 1px solid #ECE7DC;
+        box-shadow: 0 1px 2px rgba(90,74,48,0.04), 0 12px 28px -14px rgba(90,74,48,0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        position: relative;
+        transition: transform .3s ease, box-shadow .3s ease;
     }
-
-    .word-break {
-        overflow-wrap: anywhere;
-        word-break: break-word;
+    button.miniatura:hover { transform: translateY(-3px); box-shadow: 0 1px 2px rgba(90,74,48,0.04), 0 18px 34px -14px rgba(30,58,138,0.45); }
+    .miniatura canvas { width: 100%; height: 100%; object-fit: contain; }
+    .miniatura-hover {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        background: rgba(15,23,42,0.55); color: #fff; opacity: 0; transition: opacity .25s ease;
+        font-size: 10px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; gap: .5rem;
     }
+    button.miniatura:hover .miniatura-hover { opacity: 1; }
 
-    @media (max-width: 768px) {
-        .metadata-row {
-            grid-template-columns: 1fr;
-            gap: 0.4rem;
-        }
+    .meta-tabla div { display: grid; grid-template-columns: minmax(130px, 200px) minmax(0, 1fr); gap: 1rem; padding: .7rem 0; border-bottom: 1px solid #ECE7DC; }
+    .meta-tabla div:last-child { border-bottom: 0; }
+    .meta-tabla dt { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .16em; color: #94a3b8; padding-top: 3px; }
+    .meta-tabla dd { font-size: .85rem; color: #334155; }
+
+    @media (max-width: 640px) {
+        .meta-tabla div { grid-template-columns: 1fr; gap: .25rem; }
     }
 </style>
 
 <main class="repo-sans min-h-screen bg-white">
-    <section data-tono="oscuro" class="relative overflow-hidden bg-slate-950">
-        <div class="absolute inset-0 opacity-20">
-            <div class="absolute -top-24 -right-20 w-96 h-96 rounded-full bg-blue-500 blur-3xl"></div>
-            <div class="absolute -bottom-32 -left-20 w-96 h-96 rounded-full bg-cyan-400 blur-3xl"></div>
-        </div>
+    <section data-tono="claro" class="bg-crema-100 border-b border-[#ECE7DC]">
+        <nav aria-label="Ruta" class="max-w-[1200px] mx-auto px-5 sm:px-8 py-3 text-[12px] text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <a href="{% url 'home' %}" class="enlace-repo font-medium">Inicio</a>
+            <span class="text-slate-300">•</span>
+            <a href="{% url 'investigacion:repositorio_publico' %}" class="enlace-repo font-medium">Repositorio</a>
+            <span class="text-slate-300">•</span>
+            <span>{{ tesis.get_tipo_tesis_display|default:"Tesis" }}</span>
+            <span class="text-slate-300">•</span>
+            <span class="text-slate-700 truncate max-w-[60ch]">{{ tesis.titulo|truncatechars:60 }}</span>
+        </nav>
+    </section>
 
-        <div class="relative max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-12 pt-16 pb-24">
-            <a
-                href="{% url 'investigacion:repositorio_publico' %}"
-                class="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.22em] text-blue-300 hover:text-white transition-colors"
-            >
-                <i class="fa-solid fa-arrow-left"></i>
-                Volver al repositorio
-            </a>
+    <section data-tono="claro" class="max-w-[1200px] mx-auto px-5 sm:px-8 pt-10 pb-20">
+        <h1 class="repo-serif text-2xl sm:text-3xl lg:text-[2.1rem] font-bold leading-snug text-slate-900">
+            {{ tesis.titulo }}
+        </h1>
 
-            <div class="mt-10 max-w-5xl">
-                <div class="flex flex-wrap items-center gap-3 mb-5">
-                    <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-500/15 border border-blue-400/20 text-blue-200 text-[9px] font-black uppercase tracking-widest">
-                        <i class="fa-solid fa-book-open"></i>
-                        Registro institucional
-                    </span>
+        <div class="mt-10 grid grid-cols-1 md:grid-cols-[260px_minmax(0,1fr)] gap-10 lg:gap-14">
 
-                    {% if tesis.fecha_publicacion %}
-                        <span class="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400">
-                            {{ tesis.fecha_publicacion|date:"Y" }}
-                        </span>
-                    {% endif %}
-
-                    <span class="text-[9px] font-mono text-slate-500">
-                        ID {{ tesis.id }}
-                    </span>
-                </div>
-
-                <h1 class="repo-serif text-2xl sm:text-3xl lg:text-4xl font-black uppercase leading-tight tracking-tight text-white">
-                    {{ tesis.titulo }}
-                </h1>
-
-                <div class="mt-7 flex flex-wrap gap-x-8 gap-y-4">
-                    {% for autor in tesis.autores.all %}
-                        <div class="flex items-center gap-3">
-                            <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center text-blue-300">
-                                <i class="fa-solid fa-user-graduate text-xs"></i>
-                            </div>
-
-                            <div>
-                                <p class="text-[8px] font-black uppercase tracking-[0.2em] text-slate-500">
-                                    Autor
-                                </p>
-
-                                <p class="text-xs font-bold text-slate-200">
-                                    {{ autor.nombre_completo }}
-                                </p>
-                            </div>
+            {# Columna izquierda: documento, fecha, autoría, editor #}
+            <aside>
+                <div class="campo">
+                    {% if tesis.archivo_pdf %}
+                        <button
+                            type="button"
+                            class="miniatura"
+                            onclick="abrirVisor()"
+                            aria-label="Ver documento en línea"
+                        >
+                            <canvas id="miniatura-pdf" class="hidden"></canvas>
+                            <span id="miniatura-respaldo" class="flex flex-col items-center gap-2 text-slate-300">
+                                <i class="fa-solid fa-file-pdf text-4xl"></i>
+                                <span class="text-[9px] font-black uppercase tracking-widest">Vista previa</span>
+                            </span>
+                            <span class="miniatura-hover"><i class="fa-solid fa-eye"></i> Ver documento</span>
+                        </button>
+                    {% else %}
+                        <div class="miniatura">
+                            <span class="flex flex-col items-center gap-2 text-slate-300 px-4 text-center">
+                                <i class="fa-solid fa-file-circle-question text-4xl"></i>
+                                <span class="text-[9px] font-black uppercase tracking-widest">Documento no disponible</span>
+                            </span>
                         </div>
-                    {% empty %}
-                        <p class="text-xs text-slate-400">
-                            Autor no registrado
-                        </p>
-                    {% endfor %}
+                    {% endif %}
                 </div>
+
+                <div class="campo">
+                    <h2 class="campo-titulo">Archivos</h2>
+                    {% if tesis.archivo_pdf %}
+                        <div class="campo-valor">
+                            <a href="{% url 'investigacion:descargar_tesis' tesis.uuid %}" class="enlace-repo word-break">
+                                {{ tesis.nombre_archivo_pdf }}{% if tesis.tamano_archivo %} ({{ tesis.tamano_archivo|filesizeformat }}){% endif %}
+                            </a>
+                        </div>
+
+                        <div class="mt-4 flex flex-col gap-2 max-w-[220px]">
+                            <button
+                                type="button"
+                                onclick="abrirVisor()"
+                                class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-[#1e3a8a] text-[#1e3a8a] text-[10px] font-black uppercase tracking-[0.15em] hover:bg-[#1e3a8a] hover:text-white transition-colors"
+                            >
+                                <i class="fa-solid fa-eye"></i>
+                                Ver en línea
+                            </button>
+
+                            <a
+                                href="{% url 'investigacion:descargar_tesis' tesis.uuid %}"
+                                class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#1e3a8a] text-white text-[10px] font-black uppercase tracking-[0.15em] hover:bg-red-600 transition-colors"
+                            >
+                                <i class="fa-solid fa-download"></i>
+                                Descargar PDF
+                            </a>
+                        </div>
+                    {% else %}
+                        <p class="campo-valor text-slate-400">El texto completo aún no ha sido cargado.</p>
+                    {% endif %}
+                </div>
+
+                <div class="campo">
+                    <h2 class="campo-titulo">Fecha</h2>
+                    <p class="campo-valor">
+                        {% if tesis.fecha_publicacion %}{{ tesis.fecha_publicacion|date:"Y" }}{% else %}{{ tesis.fecha_registro|date:"Y" }}{% endif %}
+                    </p>
+                </div>
+
+                <div class="campo">
+                    <h2 class="campo-titulo">Autores</h2>
+                    <ul class="campo-valor space-y-1">
+                        {% for autor in tesis.autores.all %}
+                            <li>
+                                <span class="text-[#1e40af] font-semibold">{{ autor.nombre_completo }}</span>
+                                {% if autor.orcid %}
+                                    <a href="{{ autor.orcid }}" target="_blank" rel="noopener noreferrer" class="ml-1 text-emerald-600" title="ORCID">
+                                        <i class="fa-brands fa-orcid"></i>
+                                    </a>
+                                {% endif %}
+                            </li>
+                        {% empty %}
+                            <li class="text-slate-400">No registrado</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                {% if tesis.asesores.all %}
+                    <div class="campo">
+                        <h2 class="campo-titulo">Asesor</h2>
+                        <ul class="campo-valor space-y-1">
+                            {% for asesor in tesis.asesores.all %}
+                                <li>
+                                    {{ asesor.nombre_completo }}
+                                    {% if asesor.orcid %}
+                                        <a href="{{ asesor.orcid }}" target="_blank" rel="noopener noreferrer" class="ml-1 text-emerald-600" title="ORCID">
+                                            <i class="fa-brands fa-orcid"></i>
+                                        </a>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                <div class="campo">
+                    <h2 class="campo-titulo">Editor</h2>
+                    <p class="campo-valor">{{ tesis.institucion_nombre|default:'EESPP "13 de Julio de 1882"' }}</p>
+                </div>
+            </aside>
+
+            {# Columna derecha: resumen y descriptores #}
+            <div class="min-w-0">
+                <div class="campo">
+                    <h2 class="campo-titulo">Resumen</h2>
+                    <div class="campo-valor text-justify">
+                        {{ tesis.resumen|default:"Sin resumen registrado."|linebreaksbr }}
+                    </div>
+                </div>
+
+                {% if tesis.palabras_clave.all %}
+                    <div class="campo">
+                        <h2 class="campo-titulo">Palabras clave</h2>
+                        <p class="campo-valor">
+                            {% for palabra in tesis.palabras_clave.all %}<a href="{% url 'investigacion:repositorio_publico' %}?q={{ palabra.nombre|urlencode }}" class="enlace-repo">{{ palabra.nombre }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+                        </p>
+                    </div>
+                {% endif %}
+
+                <div class="campo">
+                    <h2 class="campo-titulo">URI</h2>
+                    <p class="campo-valor">
+                        <a href="{{ tesis.identificador_persistente }}" class="enlace-repo word-break">{{ tesis.identificador_persistente }}</a>
+                    </p>
+                </div>
+
+                {% if tesis.programa_academico %}
+                    <div class="campo">
+                        <h2 class="campo-titulo">Colecciones</h2>
+                        <p class="campo-valor">
+                            <a href="{% url 'investigacion:repositorio_publico' %}?programa={{ tesis.programa_academico|urlencode }}" class="enlace-repo">{{ tesis.programa_academico }}</a>
+                        </p>
+                    </div>
+                {% endif %}
+
+                <details class="campo mt-10 rounded-2xl border border-[#ECE7DC] bg-crema-50 group">
+                    <summary class="cursor-pointer list-none px-6 py-4 flex items-center justify-between gap-3 text-[10px] font-black uppercase tracking-[0.18em] text-slate-600">
+                        Mostrar el registro completo del ítem
+                        <i class="fa-solid fa-chevron-down transition-transform group-open:rotate-180"></i>
+                    </summary>
+
+                    <dl class="meta-tabla px-6 pb-4 bg-white rounded-b-2xl">
+                        <div><dt>Tipo de documento</dt><dd>{{ tesis.get_tipo_tesis_display }}</dd></div>
+                        <div><dt>Grado o título</dt><dd>{{ tesis.grado_academico|default:"No registrado" }}</dd></div>
+                        {% if tesis.disciplina_academica %}<div><dt>Disciplina</dt><dd>{{ tesis.disciplina_academica }}</dd></div>{% endif %}
+                        {% if tesis.jurados.all %}
+                            <div><dt>Jurado</dt><dd>{% for jurado in tesis.jurados.all %}{{ jurado.nombre_completo }}{% if not forloop.last %}; {% endif %}{% endfor %}</dd></div>
+                        {% endif %}
+                        <div>
+                            <dt>Clasificación OCDE</dt>
+                            <dd>
+                                {{ tesis.ocde_nombre|default:"No registrada" }}
+                                {% if tesis.ocde_codigo %}
+                                    <a href="{{ tesis.ocde_uri }}" target="_blank" rel="noopener noreferrer" class="block text-[11px] font-mono enlace-repo word-break">{{ tesis.ocde_uri }}</a>
+                                {% endif %}
+                            </dd>
+                        </div>
+                        <div><dt>Fecha de publicación</dt><dd>{% if tesis.fecha_publicacion %}{{ tesis.fecha_publicacion|date:"d/m/Y" }}{% else %}No registrada{% endif %}</dd></div>
+                        <div><dt>Institución</dt><dd>{{ tesis.institucion_nombre }}{% if tesis.institucion_pais %} ({{ tesis.institucion_pais }}){% endif %}</dd></div>
+                        <div><dt>Idioma</dt><dd>{{ tesis.get_idioma_display }}</dd></div>
+                        <div><dt>Versión</dt><dd>{{ tesis.get_version_publicacion_display }}</dd></div>
+                        <div><dt>Derechos de acceso</dt><dd>{{ tesis.get_derechos_acceso_display }}</dd></div>
+                        <div>
+                            <dt>Licencia</dt>
+                            <dd>
+                                {% if tesis.licencia_uri %}
+                                    <a href="{{ tesis.licencia_uri }}" target="_blank" rel="noopener noreferrer" class="enlace-repo word-break">{{ tesis.licencia_uri }}</a>
+                                {% else %}No registrada{% endif %}
+                            </dd>
+                        </div>
+                        {% if tesis.numero_paginas %}<div><dt>Páginas</dt><dd>{{ tesis.numero_paginas }}</dd></div>{% endif %}
+                        {% if tesis.checksum_sha256 %}<div><dt>SHA-256</dt><dd class="font-mono text-[11px] word-break">{{ tesis.checksum_sha256 }}</dd></div>{% endif %}
+                        <div>
+                            <dt>Interoperabilidad</dt>
+                            <dd class="flex flex-wrap gap-x-5 gap-y-1">
+                                <a href="{% url 'investigacion:oai_repository' tesis.id %}" target="_blank" rel="noopener noreferrer" class="enlace-repo">Dublin Core (XML)</a>
+                                <a href="{% url 'investigacion:oai_endpoint' %}?verb=GetRecord&metadataPrefix=oai_dc&identifier=oai:repositorio.13dejuliode1882sp.edu.pe:tesis/{{ tesis.id }}" target="_blank" rel="noopener noreferrer" class="enlace-repo">OAI-PMH GetRecord</a>
+                            </dd>
+                        </div>
+                    </dl>
+                </details>
             </div>
         </div>
     </section>
 
-    <section data-tono="claro" class="max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-12 -mt-12 pb-20 relative z-10">
-        <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-8">
-
-            <article class="bg-white rounded-[2rem] border border-[#ECE7DC] shadow-[0_1px_2px_rgba(90,74,48,0.03),0_8px_24px_-14px_rgba(90,74,48,0.14)] overflow-hidden">
-                <header class="px-6 sm:px-10 py-7 border-b border-[#ECE7DC] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div>
-                        <p class="text-[8px] font-black uppercase tracking-[0.3em] text-blue-600 mb-2">
-                            Ficha bibliográfica
-                        </p>
-
-                        <h2 class="text-lg font-black text-slate-900">
-                            Metadatos del registro
-                        </h2>
-                    </div>
-
-                    <span class="inline-flex self-start items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 text-[8px] font-black uppercase tracking-widest">
-                        <i class="fa-solid fa-circle-check"></i>
-                        Publicado
-                    </span>
-                </header>
-
-                <div class="px-6 sm:px-10 py-3">
-                    <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                        <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                            Título
-                        </div>
-
-                        <div class="text-sm font-bold text-slate-800 leading-relaxed">
-                            {{ tesis.titulo }}
-                        </div>
-                    </div>
-
-                    <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                        <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                            Autoría
-                        </div>
-
-                        <div class="space-y-2">
-                            {% for autor in tesis.autores.all %}
-                                <div>
-                                    <p class="text-sm font-bold text-slate-800">
-                                        {{ autor.nombre_completo }}
-                                    </p>
-
-                                    {% if autor.orcid %}
-                                        <a
-                                            href="{{ autor.orcid }}"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="inline-flex items-center gap-1.5 mt-1 text-[9px] font-bold text-emerald-600 hover:underline"
-                                        >
-                                            <i class="fa-brands fa-orcid"></i>
-                                            {{ autor.orcid }}
-                                        </a>
-                                    {% endif %}
-                                </div>
-                            {% empty %}
-                                <span class="text-sm text-slate-400">
-                                    No registrado
-                                </span>
-                            {% endfor %}
-                        </div>
-                    </div>
-
-                    <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                        <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                            Asesoría
-                        </div>
-
-                        <div class="space-y-2">
-                            {% for asesor in tesis.asesores.all %}
-                                <div>
-                                    <p class="text-sm font-semibold text-slate-700">
-                                        {{ asesor.nombre_completo }}
-                                    </p>
-
-                                    {% if asesor.orcid %}
-                                        <a
-                                            href="{{ asesor.orcid }}"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="inline-flex items-center gap-1.5 mt-1 text-[9px] font-bold text-emerald-600 hover:underline"
-                                        >
-                                            <i class="fa-brands fa-orcid"></i>
-                                            {{ asesor.orcid }}
-                                        </a>
-                                    {% endif %}
-                                </div>
-                            {% empty %}
-                                <span class="text-sm text-slate-400">
-                                    No registrado
-                                </span>
-                            {% endfor %}
-                        </div>
-                    </div>
-
-                    {% if tesis.jurados.all %}
-                        <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                            <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                                Jurado
-                            </div>
-
-                            <div class="space-y-1">
-                                {% for jurado in tesis.jurados.all %}
-                                    <p class="text-sm text-slate-700">
-                                        {{ jurado.nombre_completo }}
-                                    </p>
-                                {% endfor %}
-                            </div>
-                        </div>
-                    {% endif %}
-
-                    <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                        <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                            Resumen
-                        </div>
-
-                        <div class="text-sm text-slate-600 leading-7 text-justify">
-                            {{ tesis.resumen|linebreaksbr }}
-                        </div>
-                    </div>
-
-                    <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                        <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                            Palabras clave
-                        </div>
-
-                        <div class="flex flex-wrap gap-2">
-                            {% for palabra in tesis.palabras_clave.all %}
-                                <span class="px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-100 text-[9px] font-bold text-blue-700">
-                                    {{ palabra.nombre }}
-                                </span>
-                            {% empty %}
-                                <span class="text-sm text-slate-400">
-                                    No registradas
-                                </span>
-                            {% endfor %}
-                        </div>
-                    </div>
-
-                    <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                        <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                            Tipo de documento
-                        </div>
-
-                        <div class="text-sm font-semibold text-slate-700">
-                            {{ tesis.get_tipo_tesis_display }}
-                        </div>
-                    </div>
-
-                    <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                        <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                            Grado o título
-                        </div>
-
-                        <div class="text-sm text-slate-700">
-                            {{ tesis.grado_academico|default:"No registrado" }}
-                        </div>
-                    </div>
-
-                    <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                        <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                            Programa académico
-                        </div>
-
-                        <div class="text-sm text-slate-700">
-                            {{ tesis.programa_academico|default:"No registrado" }}
-                        </div>
-                    </div>
-
-                    {% if tesis.disciplina_academica %}
-                        <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                            <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                                Disciplina
-                            </div>
-
-                            <div class="text-sm text-slate-700">
-                                {{ tesis.disciplina_academica }}
-                            </div>
-                        </div>
-                    {% endif %}
-
-                    <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                        <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                            Clasificación OCDE
-                        </div>
-
-                        <div class="space-y-1">
-                            <p class="text-sm font-semibold text-slate-700">
-                                {{ tesis.ocde_nombre|default:"No registrada" }}
-                            </p>
-
-                            {% if tesis.ocde_codigo %}
-                                <a
-                                    href="{{ tesis.ocde_uri }}"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="text-[9px] font-mono text-blue-600 hover:underline word-break"
-                                >
-                                    {{ tesis.ocde_codigo }} — {{ tesis.ocde_uri }}
-                                </a>
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                        <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                            Institución
-                        </div>
-
-                        <div class="space-y-1">
-                            <p class="text-sm font-semibold text-slate-700">
-                                {{ tesis.institucion_nombre }}
-                            </p>
-
-                            <p class="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                                {{ tesis.institucion_pais }}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                        <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                            Fecha de publicación
-                        </div>
-
-                        <div class="text-sm text-slate-700">
-                            {% if tesis.fecha_publicacion %}
-                                {{ tesis.fecha_publicacion|date:"d/m/Y" }}
-                            {% else %}
-                                No registrada
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                        <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                            Idioma
-                        </div>
-
-                        <div class="text-sm text-slate-700">
-                            {{ tesis.get_idioma_display }}
-                        </div>
-                    </div>
-
-                    <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                        <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                            Versión
-                        </div>
-
-                        <div class="text-sm text-slate-700">
-                            {{ tesis.get_version_publicacion_display }}
-                        </div>
-                    </div>
-
-                    <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                        <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                            Derechos de acceso
-                        </div>
-
-                        <div class="space-y-2">
-                            <p class="text-sm font-semibold text-slate-700">
-                                {{ tesis.get_derechos_acceso_display }}
-                            </p>
-
-                            <p class="text-[9px] font-mono text-slate-400 word-break">
-                                {{ tesis.derechos_acceso }}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                        <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                            Licencia
-                        </div>
-
-                        <div>
-                            {% if tesis.licencia_uri %}
-                                <a
-                                    href="{{ tesis.licencia_uri }}"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="text-sm font-semibold text-blue-600 hover:underline word-break"
-                                >
-                                    {{ tesis.licencia_uri }}
-                                </a>
-                            {% else %}
-                                <span class="text-sm text-slate-400">
-                                    No registrada
-                                </span>
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    <div class="metadata-row border-b border-[#ECE7DC] last:border-b-0">
-                        <div class="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">
-                            Identificador persistente
-                        </div>
-
-                        <div>
-                            <a
-                                href="{{ tesis.identificador_persistente }}"
-                                class="text-sm font-semibold text-blue-600 hover:underline word-break"
-                            >
-                                {{ tesis.identificador_persistente }}
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </article>
-
-            <aside class="space-y-6">
-                <div class="document-panel rounded-[2rem] p-7 text-white shadow-xl">
-                    <div class="w-14 h-14 rounded-2xl bg-white/10 border border-white/10 flex items-center justify-center mb-6">
-                        <i class="fa-solid fa-file-pdf text-2xl text-rose-300"></i>
-                    </div>
-
-                    <p class="text-[8px] font-black uppercase tracking-[0.25em] text-blue-300 mb-2">
-                        Documento principal
+    {% if tesis.archivo_pdf %}
+        {# Visor en la misma página: el PDF se abre aquí y la descarga queda a un clic. #}
+        <div
+            id="visor-pdf"
+            class="hidden fixed inset-0 z-[300] bg-slate-950/85 backdrop-blur-sm items-stretch justify-center p-0 sm:p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Visor del documento"
+        >
+            <div class="bg-white w-full max-w-6xl flex flex-col sm:rounded-2xl overflow-hidden shadow-2xl">
+                <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-slate-200">
+                    <p class="text-[12px] font-bold text-slate-700 truncate">
+                        <i class="fa-solid fa-file-pdf text-rose-500 mr-1"></i>
+                        {{ tesis.nombre_archivo_pdf }}
                     </p>
 
-                    <h3 class="text-lg font-black leading-tight">
-                        Texto completo de la investigación
-                    </h3>
-
-                    <div class="mt-6 space-y-3 text-[10px] text-slate-300">
-                        <div class="flex items-center justify-between gap-4">
-                            <span>Formato</span>
-                            <span class="font-bold text-white">
-                                {{ tesis.formato_mime|default:"application/pdf" }}
-                            </span>
-                        </div>
-
-                        {% if tesis.tamano_archivo %}
-                            <div class="flex items-center justify-between gap-4">
-                                <span>Tamaño</span>
-                                <span class="font-bold text-white">
-                                    {{ tesis.tamano_archivo|filesizeformat }}
-                                </span>
-                            </div>
-                        {% endif %}
-
-                        {% if tesis.numero_paginas %}
-                            <div class="flex items-center justify-between gap-4">
-                                <span>Páginas</span>
-                                <span class="font-bold text-white">
-                                    {{ tesis.numero_paginas }}
-                                </span>
-                            </div>
-                        {% endif %}
-                    </div>
-
-                    {% if tesis.archivo_pdf %}
+                    <div class="flex items-center gap-2 shrink-0">
                         <a
-                            href="{{ tesis.archivo_pdf.url }}"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="mt-7 w-full inline-flex items-center justify-center gap-3 py-4 px-5 rounded-2xl bg-white text-slate-900 text-[9px] font-black uppercase tracking-[0.18em] hover:bg-rose-500 hover:text-white transition-all"
+                            href="{% url 'investigacion:descargar_tesis' tesis.uuid %}"
+                            class="inline-flex items-center gap-2 py-2 px-4 rounded-lg bg-[#1e3a8a] text-white text-[10px] font-black uppercase tracking-[0.12em] hover:bg-red-600 transition-colors"
                         >
                             <i class="fa-solid fa-download"></i>
-                            Descargar PDF
+                            <span class="hidden sm:inline">Descargar</span>
                         </a>
-                    {% endif %}
-                </div>
 
-                <div class="bg-white rounded-[2rem] p-7 border border-[#ECE7DC] shadow-[0_1px_2px_rgba(90,74,48,0.03),0_8px_24px_-14px_rgba(90,74,48,0.14)]">
-                    <p class="text-[8px] font-black uppercase tracking-[0.25em] text-slate-400 mb-5">
-                        Interoperabilidad
-                    </p>
-
-                    <div class="space-y-4">
-                        <a
-                            href="{% url 'investigacion:oai_repository' tesis.id %}"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-violet-50 border border-violet-100 hover:border-violet-300 transition-colors"
+                        <button
+                            type="button"
+                            onclick="cerrarVisor()"
+                            class="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                            aria-label="Cerrar visor"
                         >
-                            <div>
-                                <p class="text-[9px] font-black uppercase tracking-widest text-violet-700">
-                                    Dublin Core
-                                </p>
-
-                                <p class="text-[9px] text-violet-500 mt-1">
-                                    Ver metadatos XML
-                                </p>
-                            </div>
-
-                            <i class="fa-solid fa-code text-violet-500"></i>
-                        </a>
-
-                        <a
-                            href="{% url 'investigacion:oai_endpoint' %}?verb=GetRecord&metadataPrefix=oai_dc&identifier=oai:repositorio.13dejuliode1882sp.edu.pe:tesis/{{ tesis.id }}"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-blue-50 border border-blue-100 hover:border-blue-300 transition-colors"
-                        >
-                            <div>
-                                <p class="text-[9px] font-black uppercase tracking-widest text-blue-700">
-                                    OAI-PMH
-                                </p>
-
-                                <p class="text-[9px] text-blue-500 mt-1">
-                                    Consultar GetRecord
-                                </p>
-                            </div>
-
-                            <i class="fa-solid fa-network-wired text-blue-500"></i>
-                        </a>
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
                     </div>
                 </div>
 
-                {% if tesis.checksum_sha256 %}
-                    <div class="bg-white rounded-[2rem] p-7 border border-[#ECE7DC]">
-                        <p class="text-[8px] font-black uppercase tracking-[0.25em] text-slate-400 mb-3">
-                            Integridad digital SHA-256
-                        </p>
-
-                        <p class="font-mono text-[8px] leading-relaxed text-slate-500 word-break">
-                            {{ tesis.checksum_sha256 }}
-                        </p>
-                    </div>
-                {% endif %}
-            </aside>
+                <iframe
+                    id="visor-pdf-frame"
+                    title="Documento PDF"
+                    class="flex-1 w-full min-h-[70vh] bg-slate-100"
+                    data-src="{{ tesis.archivo_pdf.url }}#toolbar=0&navpanes=0"
+                ></iframe>
+            </div>
         </div>
-    </section>
+
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+        <script>
+            function abrirVisor() {
+                const visor = document.getElementById('visor-pdf');
+                const frame = document.getElementById('visor-pdf-frame');
+
+                if (!frame.src) {
+                    frame.src = frame.dataset.src;
+                }
+
+                visor.classList.remove('hidden');
+                visor.classList.add('flex');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function cerrarVisor() {
+                const visor = document.getElementById('visor-pdf');
+                visor.classList.add('hidden');
+                visor.classList.remove('flex');
+                document.body.style.overflow = '';
+            }
+
+            document.getElementById('visor-pdf').addEventListener('click', function (event) {
+                if (event.target === this) {
+                    cerrarVisor();
+                }
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') {
+                    cerrarVisor();
+                }
+            });
+
+            // Miniatura de la primera página, como en DSpace. Si pdf.js no carga,
+            // queda el ícono de respaldo.
+            (function () {
+                if (!window.pdfjsLib) {
+                    return;
+                }
+
+                pdfjsLib.GlobalWorkerOptions.workerSrc =
+                    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+                pdfjsLib.getDocument({
+                    url: '{{ tesis.archivo_pdf.url|escapejs }}',
+                    disableAutoFetch: true,
+                    disableStream: true,
+                }).promise
+                    .then(function (pdf) { return pdf.getPage(1); })
+                    .then(function (page) {
+                        const canvas = document.getElementById('miniatura-pdf');
+                        const base = page.getViewport({ scale: 1 });
+                        const escala = (440 / base.width);
+                        const viewport = page.getViewport({ scale: escala });
+
+                        canvas.width = viewport.width;
+                        canvas.height = viewport.height;
+
+                        return page.render({
+                            canvasContext: canvas.getContext('2d'),
+                            viewport: viewport,
+                        }).promise.then(function () {
+                            canvas.classList.remove('hidden');
+                            document.getElementById('miniatura-respaldo').classList.add('hidden');
+                        });
+                    })
+                    .catch(function () {});
+            })();
+        </script>
+    {% endif %}
 </main>
 {% endblock content %}
 

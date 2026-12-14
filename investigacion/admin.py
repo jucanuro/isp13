@@ -39,7 +39,7 @@ class TesisAdmin(admin.ModelAdmin):
             'description': 'Metadatos obligatorios para la recolección de CONCYTEC'
         }),
         ('Documentación Obligatoria (Trilogía)', {
-            'fields': ('archivo_pdf', 'constancia_originalidad', 'reporte_turnitin'),
+            'fields': ('archivo_pdf', 'constancia_originalidad', 'reporte_turnitin', 'exonerar_documentos'),
             'description': 'Cargue los tres archivos PDF requeridos para la validación'
         }),
         ('Datos Institucionales', {

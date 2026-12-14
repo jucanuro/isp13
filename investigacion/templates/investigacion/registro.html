@@ -657,6 +657,47 @@
                         <i class="fa-solid fa-folder-open text-blue-500"></i>
                     </div>
 
+                    {% if puede_exonerar %}
+                        <input type="hidden" name="exoneracion_presente" value="1">
+
+                        <label class="flex items-start gap-3 p-4 mb-4 rounded-2xl border border-amber-300 bg-amber-50 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                id="exonerar_documentos"
+                                name="exonerar_documentos"
+                                value="1"
+                                class="mt-1 rounded border-amber-400 text-amber-600 focus:ring-amber-500"
+                                onchange="actualizarExoneracion()"
+                                {% if tesis.exonerar_documentos %}checked{% endif %}
+                            >
+
+                            <span>
+                                <span class="flex items-center gap-2 text-[9px] font-black uppercase tracking-widest text-amber-800">
+                                    <i class="fa-solid fa-triangle-exclamation"></i>
+                                    Registro de emergencia sin documentación digital
+                                </span>
+
+                                <span class="block mt-1 text-[8px] leading-relaxed text-amber-700">
+                                    Solo administradores. Permite registrar, validar y publicar sin la tesis PDF, la constancia de originalidad, el reporte Turnitin ni el documento de autorización. Podrá adjuntarlos después.
+                                </span>
+
+                                {% if tesis.exonerar_documentos and tesis.exoneracion_autorizada_por %}
+                                    <span class="block mt-2 text-[8px] font-bold text-amber-800">
+                                        Autorizado por {{ tesis.exoneracion_autorizada_por.get_full_name|default:tesis.exoneracion_autorizada_por.username }}
+                                        {% if tesis.fecha_exoneracion %}el {{ tesis.fecha_exoneracion|date:"d/m/Y H:i" }}{% endif %}
+                                    </span>
+                                {% endif %}
+                            </span>
+                        </label>
+                    {% elif tesis.exonerar_documentos %}
+                        <div class="flex items-start gap-3 p-4 mb-4 rounded-2xl border border-amber-300 bg-amber-50">
+                            <i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5"></i>
+                            <span class="text-[8px] leading-relaxed text-amber-800 font-bold">
+                                Un administrador exoneró este registro de la documentación digital por emergencia.
+                            </span>
+                        </div>
+                    {% endif %}
+
                     <div class="space-y-3">
                         <div class="file-card {% if tesis.archivo_pdf %}border-blue-500 bg-blue-50/50{% else %}border-slate-200{% endif %}">
                             <input
@@ -664,8 +705,9 @@
                                 name="archivo_pdf"
                                 accept=".pdf,application/pdf"
                                 class="absolute inset-0 w-full h-full opacity-0 z-40 cursor-pointer"
+                                id="input-archivo-pdf"
                                 onchange="updateFileLabel(this, 'label-pdf')"
-                                {% if not tesis.archivo_pdf %}required{% endif %}
+                                {% if not tesis.archivo_pdf and not tesis.exonerar_documentos %}required{% endif %}
                             >
 
                             <i class="fa-solid fa-file-pdf {% if tesis.archivo_pdf %}text-blue-500{% else %}text-slate-300{% endif %} mr-3"></i>
@@ -1598,6 +1640,20 @@
             }
         );
 
+    function actualizarExoneracion() {
+        const check = document.getElementById('exonerar_documentos');
+        const inputPdf = document.getElementById('input-archivo-pdf');
+
+        if (!check || !inputPdf) {
+            return;
+        }
+
+        const yaTienePdf = {{ tesis.archivo_pdf|yesno:"true,false" }};
+
+        inputPdf.required = !check.checked && !yaTienePdf;
+    }
+
     actualizarCamposAcceso();
+    actualizarExoneracion();
 </script>
 {% endblock %}

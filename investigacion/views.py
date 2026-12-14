@@ -1,3 +1,4 @@
+import os
 import re
 
 from django.contrib import messages
@@ -6,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Q
-from django.http import HttpResponse, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -187,6 +188,8 @@ def _actualizar_campos_tesis(tesis, request):
             in {"1", "true", "on", "yes", "si", "sí"}
         )
 
+    _actualizar_exoneracion(tesis, request)
+
     file_fields = [
         "archivo_pdf",
         "constancia_originalidad",
@@ -203,6 +206,43 @@ def _actualizar_campos_tesis(tesis, request):
                 field_name,
                 uploaded_file,
             )
+
+
+def _puede_exonerar(user):
+    """Solo el personal administrativo (staff o superusuario)."""
+    return bool(
+        user.is_authenticated
+        and (user.is_staff or user.is_superuser)
+    )
+
+
+def _actualizar_exoneracion(tesis, request):
+    """Activa o quita la exoneración de documentación digital.
+
+    El formulario solo envía ``exoneracion_presente`` cuando quien lo
+    llena es staff; para cualquier otro usuario se conserva el valor
+    guardado, aunque intente enviar el campo a mano.
+    """
+    if "exoneracion_presente" not in request.POST:
+        return
+
+    if not _puede_exonerar(request.user):
+        return
+
+    exonerar = (
+        request.POST.get("exonerar_documentos")
+        in {"1", "true", "on", "yes", "si", "sí"}
+    )
+
+    if exonerar and not tesis.exonerar_documentos:
+        tesis.exoneracion_autorizada_por = request.user
+        tesis.fecha_exoneracion = timezone.now()
+
+    if not exonerar:
+        tesis.exoneracion_autorizada_por = None
+        tesis.fecha_exoneracion = None
+
+    tesis.exonerar_documentos = exonerar
 
 
 def _sincronizar_palabras_clave(tesis, request):
@@ -247,10 +287,11 @@ def _sincronizar_palabras_clave(tesis, request):
     tesis.palabras_clave.set(keyword_objects)
 
 
-def _contexto_formulario(tesis, editando):
+def _contexto_formulario(request, tesis, editando):
     return {
         "tesis": tesis,
         "editando": editando,
+        "puede_exonerar": _puede_exonerar(request.user),
         "tipos_grado": Tesis.TIPO_GRADO,
         "idiomas": Tesis.IDIOMAS,
         "versiones_publicacion": Tesis.VERSIONES,
@@ -300,14 +341,15 @@ def _faltantes_validacion(tesis):
     if not tesis.ocde_nombre:
         faltantes.append("Nombre del área OCDE")
 
-    if not tesis.archivo_pdf:
-        faltantes.append("Archivo PDF de la tesis")
+    if not tesis.exonerar_documentos:
+        if not tesis.archivo_pdf:
+            faltantes.append("Archivo PDF de la tesis")
 
-    if not tesis.constancia_originalidad:
-        faltantes.append("Constancia de originalidad")
+        if not tesis.constancia_originalidad:
+            faltantes.append("Constancia de originalidad")
 
-    if not tesis.reporte_turnitin:
-        faltantes.append("Reporte Turnitin")
+        if not tesis.reporte_turnitin:
+            faltantes.append("Reporte Turnitin")
 
     if not tesis.autores.exists():
         faltantes.append("Al menos un autor")
@@ -362,7 +404,10 @@ def _faltantes_publicacion(tesis):
             "Confirmación de autorización de publicación"
         )
 
-    if not tesis.autorizacion_publicacion:
+    if (
+        not tesis.autorizacion_publicacion
+        and not tesis.exonerar_documentos
+    ):
         faltantes.append(
             "Documento de autorización de publicación"
         )
@@ -527,6 +572,7 @@ def registrar_tesis(request):
         request,
         "investigacion/registro.html",
         _contexto_formulario(
+            request,
             tesis,
             editando=False,
         ),
@@ -627,6 +673,7 @@ def editar_tesis(request, tesis_id):
         request,
         "investigacion/registro.html",
         _contexto_formulario(
+            request,
             tesis,
             editando=True,
         ),
@@ -818,6 +865,31 @@ def detalle_tesis(request, tesis_uuid):
             "tesis": tesis,
             "template_base": "base.html",
         },
+    )
+
+
+def descargar_tesis(request, tesis_uuid):
+    """Descarga el PDF de una tesis publicada como archivo adjunto."""
+    tesis = get_object_or_404(
+        Tesis,
+        uuid=tesis_uuid,
+        estado="publicado",
+        retirado=False,
+    )
+
+    if not tesis.archivo_pdf:
+        raise Http404("La investigación no tiene documento PDF.")
+
+    try:
+        archivo = tesis.archivo_pdf.open("rb")
+    except FileNotFoundError as error:
+        raise Http404("El documento PDF no está disponible.") from error
+
+    return FileResponse(
+        archivo,
+        as_attachment=True,
+        filename=os.path.basename(tesis.archivo_pdf.name),
+        content_type="application/pdf",
     )
 
 
