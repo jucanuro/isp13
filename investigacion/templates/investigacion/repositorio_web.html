@@ -25,19 +25,47 @@ Como página propia (/repositorios/) va sobre blanco y la banda crema la pone su
     }
 
     .thesis-item {
-        transition: all 0.3s ease;
-        display: flex; gap: 1.5rem; padding: 2rem;
+        transition: background-color 0.3s ease;
+        display: flex; gap: 1.75rem; padding: 1.75rem 2rem;
     }
-    .thesis-item:hover { transform: translateX(5px); }
 
-    .thesis-thumbnail {
-        width: 100px; height: 135px; flex-shrink: 0;
-        background: #ffffff;
-        box-shadow: 4px 4px 12px rgba(0,0,0,0.06);
-        display: flex; align-items: center; justify-content: center;
-        position: relative; transition: all 0.3s ease;
+    /* Portada tipo libro: identifica el registro sin tener que abrir el PDF. */
+    .thesis-cover {
+        position: relative; z-index: 2;
+        width: 92px; height: 128px; flex-shrink: 0;
+        border-radius: 4px 8px 8px 4px;
+        background: linear-gradient(155deg, #1e3a8a 0%, #3488ab 100%);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12), 0 10px 22px -10px rgba(30, 58, 138, 0.55);
+        display: flex; flex-direction: column; overflow: hidden;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
     }
-    .thesis-item:hover .thesis-thumbnail { border-color: #3488ab; box-shadow: 4px 4px 15px rgba(52, 136, 171, 0.2); }
+    .thesis-item:hover .thesis-cover {
+        transform: translateY(-3px) rotate(-1deg);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12), 0 16px 28px -12px rgba(30, 58, 138, 0.6);
+    }
+    .thesis-cover-band { position: absolute; left: 8px; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.25); }
+    .thesis-cover-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+    .thesis-cover-type { font-family: 'Cinzel', serif; color: white; font-size: 12px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; }
+    .thesis-cover-year { color: rgba(255,255,255,0.75); font-size: 10px; font-weight: 700; letter-spacing: 0.1em; }
+    .thesis-cover-foot { background: rgba(15, 23, 42, 0.35); color: rgba(255,255,255,0.8); font-size: 7px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; text-align: center; line-height: 1.3; padding: 5px 4px; }
+
+    .badge-soft {
+        background: #eef6fa; color: #2b6f8c; padding: 2px 10px;
+        border-radius: 4px; font-size: 9px; font-weight: 800; text-transform: uppercase;
+    }
+    .badge-open {
+        background: #ecfdf5; color: #047857; padding: 2px 10px;
+        border-radius: 4px; font-size: 9px; font-weight: 800; text-transform: uppercase;
+        display: inline-flex; align-items: center; gap: 4px;
+    }
+
+    /* Todo el registro es clicable y lleva a su ficha, no al PDF. */
+    .stretched-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+
+    @media (max-width: 640px) {
+        .thesis-item { flex-direction: column; padding: 1.5rem; gap: 1rem; }
+        .thesis-cover { width: 72px; height: 100px; }
+    }
 
     .badge-dspace {
         background: #3488ab; color: white; padding: 2px 10px;
@@ -45,8 +73,8 @@ Como página propia (/repositorios/) va sobre blanco y la banda crema la pone su
     }
 
     .title-link {
-        color: #3488ab; font-weight: 800; font-size: 1.1rem;
-        line-height: 1.3; text-decoration: none; transition: color 0.2s;
+        color: #1e3a8a; font-weight: 800; font-size: 1.05rem;
+        line-height: 1.35; text-decoration: none; transition: color 0.2s;
     }
     .title-link:hover { color: #1e3a8a; text-decoration: underline; }
 
@@ -132,48 +160,52 @@ Como página propia (/repositorios/) va sobre blanco y la banda crema la pone su
 
             <div class="divide-y divide-[#ECE7DC]">
                 {% for t in tesis_locales %}
-                <article class="thesis-item group hover:bg-crema-50">
-                    <div class="thesis-thumbnail border border-[#ECE7DC]">
-                        <div class="flex flex-col items-center gap-1">
-                            <i class="fas fa-graduation-cap text-2xl text-slate-300"></i>
-                            <i class="fas fa-book text-3xl text-slate-200"></i>
-                        </div>
-                    </div>
+                {% url 'investigacion:detalle_tesis' t.uuid as url_detalle %}
+                <article class="thesis-item group hover:bg-crema-50 relative">
+                    <a href="{{ url_detalle }}" class="thesis-cover" aria-hidden="true" tabindex="-1">
+                        <span class="thesis-cover-band"></span>
+                        <span class="thesis-cover-body">
+                            <i class="fas fa-graduation-cap text-white/80 text-lg"></i>
+                            <span class="thesis-cover-type">Tesis</span>
+                            <span class="thesis-cover-year">{% if t.fecha_publicacion %}{{ t.fecha_publicacion|date:"Y" }}{% else %}{{ t.fecha_registro|date:"Y" }}{% endif %}</span>
+                        </span>
+                        <span class="thesis-cover-foot">EESPP<br>13 de Julio</span>
+                    </a>
 
-                    <div class="flex-grow">
-                        <div class="flex items-center gap-3 mb-2">
-                            <span class="badge-dspace">Documento</span>
-                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                                {{ t.fecha_registro|date:"Y" }} | ID: {{ t.id }}
-                            </span>
-                        </div>
-
-                        <a href="{% if t.archivo_pdf %}{{ t.archivo_pdf.url }}{% else %}#{% endif %}" target="_blank">
-                            <h4 class="title-link mb-2 uppercase tracking-tight">
-                                {{ t.titulo }}
-                            </h4>
-                        </a>
-
-                        <p class="text-[11px] text-slate-500 mb-3">
-                            <span class="italic text-slate-400 font-normal">(EESPP "13 de Julio")</span>
-                            <span class="font-bold text-slate-700 ml-1">
-                                {% for autor in t.autores.all %}
-                                    {{ autor.nombre_completo }}{% if not forloop.last %}; {% endif %}
-                                {% endfor %}
-                            </span>
-                        </p>
-
-                        <div class="text-[12.5px] text-slate-500 leading-relaxed line-clamp-3 font-normal mb-4 italic">
-                            "{{ t.resumen|default:'Sin resumen detallado en la base de datos institucional.' }}"
-                        </div>
-
-                        <div class="flex items-center gap-6">
-                            {% if t.archivo_pdf %}
-                            <a href="{{ t.archivo_pdf.url }}" target="_blank" class="text-[10px] font-black text-[#3488ab] hover:text-blue-900 uppercase flex items-center gap-2">
-                                <i class="fas fa-file-download"></i> Descargar PDF
-                            </a>
+                    <div class="flex-grow min-w-0">
+                        <div class="flex flex-wrap items-center gap-2 mb-3">
+                            <span class="badge-dspace">{{ t.get_tipo_tesis_display|default:"Documento" }}</span>
+                            {% if t.programa_academico %}
+                            <span class="badge-soft">{{ t.programa_academico }}</span>
+                            {% endif %}
+                            {% if t.derechos_acceso == "info:eu-repo/semantics/openAccess" %}
+                            <span class="badge-open"><i class="fas fa-lock-open"></i> Acceso abierto</span>
                             {% endif %}
                         </div>
+
+                        <h3 class="mb-2">
+                            <a href="{{ url_detalle }}" class="title-link stretched-link">
+                                {{ t.titulo }}
+                            </a>
+                        </h3>
+
+                        <p class="text-[12px] text-slate-500 mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <i class="fas fa-user-pen text-[10px] text-slate-400"></i>
+                            <span class="font-bold text-slate-700">
+                                {% for autor in t.autores.all %}{{ autor.nombre_completo }}{% if not forloop.last %}; {% endif %}{% empty %}Autor no registrado{% endfor %}
+                            </span>
+                            <span class="text-slate-300">·</span>
+                            <span class="italic text-slate-400">EESPP "13 de Julio"</span>
+                        </p>
+
+                        <p class="text-[13px] text-slate-500 leading-relaxed line-clamp-3 mb-4">
+                            {{ t.resumen|default:"Sin resumen registrado." }}
+                        </p>
+
+                        <span class="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.15em] text-[#3488ab] group-hover:text-blue-900 transition-colors">
+                            Ver registro completo
+                            <i class="fas fa-arrow-right transition-transform group-hover:translate-x-1"></i>
+                        </span>
                     </div>
                 </article>
                 {% empty %}
